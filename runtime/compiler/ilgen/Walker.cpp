@@ -6754,14 +6754,15 @@ void TR_J9ByteCodeIlGenerator::storeInstance(int32_t cpIndex)
     if (owningMethod->isFieldNullRestricted(comp(), cpIndex, false /* isStatic */, true /* isStore */)) {
         if (!isFieldResolved(comp(), owningMethod, cpIndex, true)) {
             abortForUnresolvedValueTypeOp("putfield", "field");
-        } else if (owningMethod->isFieldFlattened(comp(), cpIndex, false /* isStatic */)) {
-            return comp()->getOption(TR_UseFlattenedFieldRuntimeHelpers) ? storeFlattenableInstanceWithHelper(cpIndex)
-                                                                         : storeFlattenableInstance(cpIndex);
         } else if (!_stack->top()->isNonNull() && !comp()->compileRelocatableCode()) {
             // A NULLCHK on the value would throw a plain NullPointerException, which is then
             // reported by the helpful NPE logic as if the receiver were null. The helper throws
             // the NPE with the "Cannot assign null to null-restricted field" message instead.
+            // This applies to both flattened and non-flattened fields.
             return storeFlattenableInstanceWithHelper(cpIndex);
+        } else if (owningMethod->isFieldFlattened(comp(), cpIndex, false /* isStatic */)) {
+            return comp()->getOption(TR_UseFlattenedFieldRuntimeHelpers) ? storeFlattenableInstanceWithHelper(cpIndex)
+                                                                         : storeFlattenableInstance(cpIndex);
         } else {
             TR::Node *value = pop();
             logprintf(comp()->getOption(TR_TraceILGen), comp()->log(),
